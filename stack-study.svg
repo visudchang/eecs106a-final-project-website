@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 480" fill="none" stroke="white" stroke-width="1.6">
+<defs>
+<pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M0 24V0H24" stroke-opacity=".13"/></pattern>
+<g id="cup">
+<path d="M-32 -94L-46 -6Q0 7 46 -6L32 -94" fill="#1244ab"/>
+<ellipse cy="-94" rx="32" ry="6" fill="#1244ab"/>
+<path d="M-46 -12Q0 1 46 -12M-29 -85L-40 -17M-32 -63Q0 -53 32 -63" opacity=".55"/>
+<path d="M-13 -94l10 -3 16 3 -10 3z" fill="white"/>
+</g></defs>
+<rect width="520" height="480" fill="url(#grid)" stroke="none"/>
+<path d="M260 5V425M70 408H450M160 400v54m100-54v54M410 408h44m-94-96h94" stroke-dasharray="5 5" opacity=".6"/>
+<use href="#cup" x="160" y="408"/><use href="#cup" x="260" y="408"/><use href="#cup" x="360" y="408"/>
+<use href="#cup" x="210" y="312"/><use href="#cup" x="310" y="312"/><use href="#cup" x="260" y="216"/>
+<g stroke="#ffe180" stroke-width="2">
+<path d="M232 0V32H288V0M218 32H302V65H218ZM230 65L206 88V143H218V94L244 65M290 65L314 88V143H302V94L276 65"/>
+<path d="M160 440H260m-95-5-10 10m110-10-10 10M440 312V408m-5-91 10-10m-10 106 10-10M340 60H395L422 33H500"/>
+</g>
+<g font-family="monospace" font-size="16" fill="white" stroke="none">
+<text x="185" y="465">71 mm</text><text x="451" y="366">68 mm</text><text x="422" y="24">GRIPPER</text><text x="15" y="30">FIG. 01</text><text x="15" y="52">FRONT VIEW</text>
+</g></svg>

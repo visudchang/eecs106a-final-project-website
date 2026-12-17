@@ -1,0 +1,45 @@
+[data-theme=blue]{
+ --bg:#f5f8ff;--ink:#0d244e;--accent:#1244ab;--surface:#e0eaff;--rule:#a0b5dd;
+ --display:'Avenir Next',system-ui,sans-serif;--body:'Trebuchet MS',sans-serif;
+}
+[data-theme=poster]{
+ --bg:#fffdf4;--ink:#1a201d;--accent:#972e17;--surface:#ffda50;--rule:#1a201d;
+ --display:Impact,'Helvetica Neue',system-ui,sans-serif;--body:'Avenir Next',system-ui,sans-serif;
+}
+.hero .drawing{display:none}
+:is([data-theme=blue],[data-theme=poster]) :is(.brand,h1,h2){font-weight:800}
+:is([data-theme=blue],[data-theme=poster]) em{font-style:normal}
+:is([data-theme=blue],[data-theme=poster]) .brand svg{fill:var(--accent)}
+:is([data-theme=blue],[data-theme=poster]) h2{font-size:clamp(2rem,2.82vw,2.65rem)}
+[data-theme=blue] .hero{background:var(--accent);box-shadow:0 0 0 100vmax var(--accent);clip-path:inset(0 -100vmax);color:white}
+[data-theme=blue] .hero :is(.label,em){color:#ffe180}
+[data-theme=blue] .primary{background:#ffe180;color:var(--ink)}
+[data-theme=blue] .hero img:first-child,[data-theme=blue] .hero figcaption{display:none}
+[data-theme=blue] .hero .drawing{display:block}
+[data-theme=blue] section{border-top:2px solid var(--accent)}
+[data-theme=blue] h2{color:var(--accent)}
+[data-theme=blue] .lead{font-weight:600}
+[data-theme=poster] .hero{background:var(--surface);box-shadow:0 0 0 100vmax var(--surface);clip-path:inset(0 -100vmax);gap:2rem}
+[data-theme=poster] .hero>div{display:contents}
+[data-theme=poster] .label{grid-column:1/-1;color:var(--ink)}
+[data-theme=poster] h1{grid-column:1/-1;font-size:min(11vw,150px);margin:0;text-transform:uppercase;line-height:.95;letter-spacing:-.045em}
+[data-theme=poster] h1 br{display:none}
+[data-theme=poster] em{margin-left:.18em;color:var(--ink);font-style:italic}
+[data-theme=poster] .hero figure{grid-column:1;grid-row:3/5}
+[data-theme=poster] .hero img{aspect-ratio:1.55;object-fit:cover;object-position:center 34%;filter:grayscale(1) contrast(1.12)}
+[data-theme=poster] .hero figcaption{background:var(--surface)}
+[data-theme=poster] .hero p{align-self:end;font-weight:600;font-size:clamp(1.4rem,2.35vw,2rem);letter-spacing:-.035em;line-height:1.2;margin:0}
+[data-theme=poster] .actions{align-self:start;margin:0}
+[data-theme=poster] .primary{border-radius:0}
+[data-theme=poster] section{border-top:3px solid}
+[data-theme=poster] small{background:var(--surface);color:var(--ink);padding:5px 10px}
+@media(max-width:760px){
+ [data-theme=poster] .hero{gap:20px}
+ [data-theme=poster] .hero figure{grid-row:3}
+ [data-theme=poster] h1{font-size:19vw}
+ [data-theme=poster] h1 br{display:block}
+ [data-theme=poster] em{margin:0}
+}
+[data-theme=blue] h1{letter-spacing:-.04em;line-height:.98;font-weight:700}
+[data-theme=blue] h2{letter-spacing:-.035em;font-weight:700}
+[data-theme=poster] h1{letter-spacing:-.018em}

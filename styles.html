@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TriCup · Style previews</title>
+<style>
+:root{--ink:#182329;--surface:#eff2f4;--gap:6px}
+body{margin:0;display:flex;flex-direction:column;height:100dvh;background:var(--surface);color:var(--ink);font:600 14px system-ui}
+nav{display:flex;align-items:center;justify-content:center;padding:8px 0;gap:var(--gap);border-bottom:1px solid #aebac1}
+button{font:inherit;border:0;color:inherit;background:transparent;padding:10px 14px;border-radius:5px;cursor:pointer}
+button:hover{background:#d9e0e5}
+button[aria-pressed=true]{background:var(--ink);color:white}
+iframe{width:100%;flex:1;border:0}
+@media(max-width:530px){button{font-size:12px;padding:10px 5px}nav{gap:2px}}
+</style>
+<nav aria-label="Preview style">
+<button value="original">Original</button>
+<button value="lab">Night lab</button>
+<button value="blue">Blueprint</button>
+<button value="poster">Poster</button>
+</nav>
+<iframe title="TriCup Stacker report"></iframe>
+<script>
+const frame=document.querySelector('iframe')
+const buttons=[...document.querySelectorAll('button')]
+function preview(){
+ const style=buttons.find(b=>b.value===location.hash.slice(1))?.value || 'lab'
+ buttons.forEach(b=>b.setAttribute('aria-pressed',b.value===style))
+ const doc=frame.contentDocument
+ const section=[...doc.querySelectorAll('section')].find(s=>s.getBoundingClientRect().bottom>85)
+ const offset=section?.getBoundingClientRect().top
+ doc.documentElement.dataset.theme=style
+ if(offset<=100) frame.contentWindow.scrollBy(0,section.getBoundingClientRect().top-offset)
+}
+buttons.forEach(b=>b.onclick=()=>location.hash=b.value)
+window.onhashchange=preview
+frame.onload=()=>{
+ const doc=frame.contentDocument
+ const css=doc.createElement('link')
+ css.rel='stylesheet'
+ css.href='previews.css'
+ doc.head.append(css)
+ const drawing=doc.createElement('img')
+ drawing.className='drawing'
+ drawing.src='stack-study.svg'
+ drawing.alt='Gripper above a six-cup pyramid with dimensions for cup height and base spacing'
+ doc.querySelector('.hero figure').append(drawing)
+ preview()
+}
+frame.src='index.html'
+</script>
+</html>

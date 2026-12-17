@@ -66,3 +66,34 @@ footer{padding:28px 0}
 footer{flex-wrap:wrap}
 footer p{font:normal .95rem/1.5 var(--body);letter-spacing:0;margin:8px 0 0}
 footer a{white-space:nowrap}
+
+#team article{border-top:1px solid var(--rule);padding:24px 0}
+#team dl{display:grid;grid-template-columns:12rem 1fr;gap:8px;margin:16px 0 0}
+#team dt{font-weight:600}
+#team dd{margin:0}
+@media(max-width:560px){
+  #team dl{grid-template-columns:1fr;gap:4px}
+  #team dd+dt{margin-top:12px}
+}
+
+.sequence{padding-left:2rem;max-width:70ch}
+.sequence li{padding-left:.5rem;margin-bottom:1rem}
+.sequence li::marker{color:var(--accent);font-weight:700;font-variant-numeric:tabular-nums}
+
+/* Night Lab */
+[data-theme=lab]{
+ --bg:#13181b;--ink:#f4f3ed;--surface:#253239;--accent:#ff925b;--rule:#415059;
+ --display:'Helvetica Neue',system-ui,sans-serif;--body:'Avenir Next',system-ui,sans-serif;
+}
+[data-theme=lab] :is(.brand,h1,h2){font-weight:800}
+[data-theme=lab] em{font-style:normal}
+[data-theme=lab] .brand svg{fill:var(--accent)}
+[data-theme=lab] h2{font-size:clamp(2rem,2.82vw,2.65rem)}
+[data-theme=lab] .hero{background-image:radial-gradient(#ffffff18 1px,transparent 1px);background-size:22px 22px}
+[data-theme=lab] .hero figure{padding:10px;border:1px solid var(--rule)}
+[data-theme=lab] .hero figure:after{content:'';position:absolute;inset:-1px;pointer-events:none;clip-path:polygon(0 0,8% 0,8% 8%,92% 8%,92% 0,100% 0,100% 100%,92% 100%,92% 92%,8% 92%,8% 100%,0 100%);border-block:3px solid var(--accent)}
+[data-theme=lab] .hero figcaption{left:0;padding:10px 14px 2px}
+[data-theme=lab] :is(.primary,button[aria-pressed=true]){background:var(--accent);color:var(--bg)}
+[data-theme=lab] .diagram{background:#dce6ea;color:#142e38}
+[data-theme=lab] .diagram button{color:#142e38;border-color:#142e38}
+[data-theme=lab] .lead{font-weight:500}
