@@ -80,6 +80,15 @@ footer a{white-space:nowrap}
 .sequence li{padding-left:.5rem;margin-bottom:1rem}
 .sequence li::marker{color:var(--accent);font-weight:700;font-variant-numeric:tabular-nums}
 
+.tradeoffs{display:grid;grid-template-columns:11rem 1fr;gap:0 24px;margin:24px 0;max-width:calc(70ch + 11rem)}
+.tradeoffs dt,.tradeoffs dd{border-top:1px solid var(--rule);padding:18px 0}
+.tradeoffs dt{font-weight:600}
+.tradeoffs dd{margin:0}
+@media(max-width:560px){
+  .tradeoffs{grid-template-columns:1fr}
+  .tradeoffs dd{border-top:0;padding-top:4px}
+}
+
 /* Night Lab */
 [data-theme=lab]{
  --bg:#13181b;--ink:#f4f3ed;--surface:#253239;--accent:#ff925b;--rule:#415059;

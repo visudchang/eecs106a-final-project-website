@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 520" font-family="Consolas,'SFMono-Regular',monospace" fill="#142e38">
+<title>TF frame tree from base_link to the wrist camera</title>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#142e38"/></marker>
+<marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ac3819"/></marker>
+<style>
+.f{fill:#fff;stroke:#4a5a60;stroke-width:1.5}
+.k{fill:#142e38;stroke:#142e38}
+.e{stroke:#142e38;stroke-width:1.6;fill:none;marker-end:url(#a)}
+.s{stroke:#ac3819;stroke-width:4;fill:none;marker-end:url(#r)}
+.d{stroke:#142e38;stroke-width:1.6;fill:none;stroke-dasharray:6 4;marker-end:url(#a)}
+.sans{font-family:'Avenir Next','Segoe UI',system-ui,sans-serif}
+</style>
+</defs>
+<rect width="1080" height="520" fill="#f8f6ef"/>
+
+<g font-size="14" text-anchor="middle">
+<rect class="f" x="16" y="130" width="100" height="50" rx="4"/><text x="66" y="160">world</text>
+<rect class="k" x="156" y="130" width="124" height="50" rx="4"/><text x="218" y="160" fill="#fff" font-weight="700">base_link</text>
+<rect class="f" x="320" y="116" width="150" height="78" rx="4"/>
+<text x="395" y="142" class="sans" font-weight="700">Arm links</text>
+<text x="395" y="161" class="sans" font-size="12">shoulder to wrist_2,</text>
+<text x="395" y="178" class="sans" font-size="12">moved by the joints</text>
+<rect class="f" x="510" y="130" width="140" height="50" rx="4"/><text x="580" y="160">wrist_3_link</text>
+<rect class="f" x="720" y="50" width="120" height="50" rx="4"/><text x="780" y="80">flange</text>
+<rect class="k" x="880" y="50" width="184" height="50" rx="4"/><text x="972" y="80" fill="#fff" font-weight="700">tool0</text>
+<text x="972" y="120" class="sans" font-size="12">fingertips 140 mm below</text>
+<rect class="f" x="720" y="130" width="120" height="50" rx="4"/><text x="780" y="152">ft_frame</text>
+<text x="780" y="170" class="sans" font-size="11">force sensor</text>
+<rect class="f" x="720" y="275" width="130" height="50" rx="4"/><text x="785" y="305">camera_link</text>
+<rect class="k" x="880" y="222" width="184" height="58" rx="4"/>
+<text x="972" y="246" fill="#fff" font-weight="700">camera_color_</text><text x="972" y="266" fill="#fff" font-weight="700">optical_frame</text>
+<rect class="f" x="880" y="320" width="184" height="58" rx="4"/>
+<text x="972" y="344">camera_depth_</text><text x="972" y="364">optical_frame</text>
+</g>
+
+<path class="e" d="M116 155H154"/>
+<path class="e" d="M280 155H318"/>
+<path class="e" d="M470 155H508"/>
+<path class="e" d="M650 155H718"/>
+<path class="e" d="M685 155V75H718"/>
+<path class="e" d="M840 75H878"/>
+<path class="s" d="M580 180V300H716"/>
+<text x="592" y="345" font-size="12" fill="#ac3819" font-weight="700">static_tf_transform.py</text>
+<text x="592" y="362" font-size="12" class="sans" fill="#ac3819">calibrated, fixed</text>
+<path class="d" d="M850 300H865V251H878"/>
+<path class="d" d="M865 300V349H878"/>
+
+<g class="sans" font-size="13">
+<path d="M16 422H56" stroke="#142e38" stroke-width="1.6"/>
+<text x="68" y="427">Robot model (robot_state_publisher), updated from <tspan font-family="Consolas,monospace">/joint_states</tspan>, so it changes as the arm moves</text>
+<path d="M16 452H56" stroke="#ac3819" stroke-width="4"/>
+<text x="68" y="457">Team static transform: where the camera is mounted on the wrist, published once at startup</text>
+<path d="M16 482H56" stroke="#142e38" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text x="68" y="487">Published by the RealSense driver</text>
+<rect class="k" x="660" y="472" width="28" height="18" rx="2"/>
+<text x="698" y="487">Frames the planner uses directly</text>
+</g>
+</svg>
