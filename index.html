@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TriCup Stacker | UC Berkeley EECS C106A · Fall 2026</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script defer src="site.js"></script>
+</head>
+<body id="top">
+<header><div class="bar">
+<a class="brand" href="#top"><svg width="38" height="34" viewBox="0 0 38 34" fill="#ac3819" aria-hidden="true"><path d="M13 2h12l2 13H11zM3 18h12l2 13H1zm20 0h12l2 13H21z"/></svg>TriCup</a>
+<button id="menu" aria-expanded="false" aria-controls="nav">Menu</button>
+<nav id="nav" aria-label="Report"><a href="#intro">Introduction</a><a href="#design">Design</a><a href="#implementation">Implementation</a><a href="#results">Results</a><a href="#conclusion">Conclusion</a><a href="#team">Team</a><a href="#materials">Materials</a></nav>
+</div></header>
+<main>
+<div class="hero">
+<div><div class="label">UC Berkeley &nbsp; / &nbsp; EECS C106A · Fall 2026 &nbsp; / &nbsp; Team 33</div>
+<h1>TriCup<br><em>Stacker</em></h1>
+<p>A UR7e robotic arm locates scattered cups, builds a pyramid, then nests the cups into a single stack.</p>
+<div class="actions"><a class="primary" href="#results">Watch demo &nbsp; ↓</a></div></div>
+<figure><img src="assets/images/arm.jpg" width="1178" style="height:auto" alt="UR7e gripper and wrist camera above inverted cups with square markers in the Berkeley lab"><figcaption>Fig. 01 &nbsp; UR7e and tagged cups</figcaption></figure>
+</div>
+<section id="intro"><div><small>01 / Purpose</small><h2>Introduction</h2></div>
+<div><p class="lead">Our goal was to teach a robotic arm to turn scattered cups into a pyramid and then take it apart, leaving one neatly nested stack.</p>
+<p>We designed TriCup Stacker for pyramids of three, six and ten cups. A camera on the UR7e’s wrist reads a unique marker on each inverted cup. The robot uses those measurements to decide where to grip each cup, how high to lift it and where to set it down.</p>
+<h3>Why stacking is tricky</h3>
+<p>Every placement changes what the camera can see and where the arm can move. A path that worked for the first cup could knock over the third. To take the pyramid apart, the robot also has to find cups that were hidden when it began.</p>
+<h3>Where else could this be useful?</h3>
+<p>In a warehouse, a palletizing robot needs to line up boxes so each layer supports the next. On a packaging line, a robot collecting reusable trays needs to lift each tray clear of its neighbors and align it with a growing stack. Both tasks call for the same skills we explored here, from locating objects with a camera to adjusting the arm’s path as the stack grows.</p>
+<h3>Where should the robot put the next cup when the last one covered its only mark on the table?</h3>
+<p>We use a strip of blue tape to tell the arm where to begin. Once the first cup covers it, the cups themselves become landmarks. Each new upper cup has to balance across two supports, so a small error in the base can affect every row above it.</p></div></section>
+<section id="design"><div><small>02 / Geometry</small><h2>Design</h2></div>
+<div><h3>Building from a single reference</h3>
+<p>We turn each cup upside down for a wide base and a flat surface for its unique ArUco marker. Identical cups simplify the math. Each is 67 mm wide and 68 mm tall. We leave a 4 mm gap between neighbors so the base centers sit 71 mm apart.</p>
+<figure class="diagram"><div role="group" aria-label="Select pyramid size"><button aria-pressed="false">3 cups</button> <button aria-pressed="false">6 cups</button> <button aria-pressed="true">10 cups</button></div>
+<svg viewBox="0 0 320 295" role="img" aria-label="Numbered cup placement order, starting at the lower left from the robot's perspective"></svg>
+<figcaption aria-live="polite"></figcaption></figure>
+<p>We extend the base by one cup, then work diagonally upward. Each upper target sits one cup height above the midpoint of its two supports. If the measured support spacing falls outside 62–101 mm, the planner stops. This check makes the stack less sensitive to misplaced cups, though changing cup sizes still requires new dimensions.</p>
+<h3>Taking the pyramid apart</h3><p>Only the top tag needs to be visible at first. We predict where hidden cups should be and check each one from above as it becomes exposed. For six cups, the arm removes 6, 5, 3, 4, 2 and 1 in that order, nesting each beside the original base position.</p></div></section>
+<section id="implementation"><div><small>03 / System</small><h2>Implementation</h2></div>
+<div><h3>Seeing the work area</h3>
+<p>Our UR7e carries a gripper and a wrist-mounted RealSense camera. From an initial observation pose, two ROS 2 nodes process the camera data in parallel. A transform from the wrist to the camera lets us express both measurements in the robot’s <code>base_link</code> frame.</p>
+<p><strong>Table reference.</strong> <code>process_pointcloud.py</code> converts point colors to HSV and keeps blue points with hue 100–130, saturation at least 120 and value at least 50. With at least 30 matches, it publishes their mean on <code>/tape_pose</code>. The x and y coordinates locate cup 1 and z gives the table height.</p>
+<p><strong>Cup centers.</strong> <code>aruco_detector.py</code> reads DICT_5X5_50 markers in the color image and publishes each center on <code>/cup_&lt;id&gt;_pose</code>. Before each grasp, the wrist moves directly above the cup for a second measurement. Once the tape disappears, visible tag heights and their known levels provide another estimate of table height.</p>
+<figure><a href="assets/images/rviz.png"><img loading="lazy" src="assets/images/rviz.png" alt="RViz showing the table point cloud, camera image and coordinate frames"></a><figcaption>Fig. 02 &nbsp; Camera measurements in RViz. Select to enlarge.</figcaption></figure>
+<h3>From a cup center to six joint angles</h3>
+<p>The launch file <code>final_project_bringup.launch.py</code> brings up perception, transforms, the planning scene and MoveIt. The job queue in <code>main.py</code> converts each fingertip target into a downward-facing <code>tool0</code> pose, accounting for the 140 mm gripper. MoveIt solves inverse kinematics for all six joints.</p>
+<table><thead><tr><th>Motion</th><th>Horizontal target</th><th>Fingertip height</th></tr></thead><tbody>
+<tr><th>Grasp</th><td>Cup center</td><td>10 mm below the cup top</td></tr>
+<tr><th>Lift</th><td>Cup center</td><td>118 mm above the tallest cup</td></tr>
+<tr><th>Carry</th><td>Destination</td><td>Same as lift, leaving 60 mm below the held cup</td></tr>
+<tr><th>Release</th><td>Destination</td><td>61 mm above the table or 68 mm above supporting cups</td></tr></tbody></table>
+<h3>Choosing a path</h3>
+<p>MoveIt models fixed obstacles as boxes and each cup as a cylinder with 10 mm added to its radius. We sample straight paths every 5 mm and require at least 99% completion with no joint jump above 0.35 radians. The arm lifts vertically before crossing the stack and descends vertically at the destination.</p>
+<p>Only an empty gripper moving to an observation or approach pose can fall back to RRTConnect to plan around obstacles. If a carry path fails, the arm stops. This trades some completed runs for more predictable motion near the pyramid.</p>
+<figure><a href="assets/images/stack.png"><img loading="lazy" src="assets/images/stack.png" alt="Stacking decision flow from detecting cups to placing each layer"></a><figcaption>Fig. 03 &nbsp; Stacking sequence. Select to enlarge.</figcaption></figure>
+<figure><a href="assets/images/unstack.png"><img loading="lazy" src="assets/images/unstack.png" alt="Unstacking decision flow for removing and nesting cups"></a><figcaption>Fig. 04 &nbsp; Unstacking sequence. Select to enlarge.</figcaption></figure>
+</div></section>
+<section id="results"><div><small>04 / Testing</small><h2>Results</h2></div>
+<div><p class="lead">Six cups form three levels, with the top cup resting across the middle pair.</p>
+<div class="split"><figure><img src="assets/images/pyramid.jpg" loading="lazy" alt="Six tagged paper cups balanced in rows of three, two and one above blue tape"><figcaption>Fig. 05 &nbsp; Six-cup pyramid</figcaption></figure>
+<div><h3>Project demo</h3><p>Follow the arm from the initial pickup through pyramid assembly and nesting.</p>
+<a href="https://drive.google.com/file/d/1hAziKCqQmLXnGImW1uXjIKeEz4cXYx2S/view">Watch on Google Drive ↗</a></div></div>
+<video controls playsinline preload="metadata" hidden aria-label="TriCup Stacker project demonstration"></video>
+<h3>What the dry run tells us</h3>
+<p>Before moving the arm, we check four poses per cup with MoveIt. The gripper stays still while the planner tests the approach, grasp, carry destination and release. A ten-cup build therefore checks 40 poses. Each can be reachable on its own even when the path between two poses is blocked.</p>
+<p>The software supports a four-level pyramid and separate nesting runs for six and ten cups. The six-cup photo documents the final geometry. Measuring repeatability would require counting complete runs at each size and recording where failed attempts stopped.</p></div></section>
+<section id="conclusion"><div><small>05 / Lessons</small><h2>Conclusion</h2></div>
+<div><p class="lead">A white border changed how reliably the camera could see each cup.</p>
+<div class="split"><div><p>Our markers worked on the tabletop but were hard to detect on the cups. Adding white space around the black edges made them much easier to read. Calibration mattered just as much. On an early pickup attempt, the arm reached toward a power block.</p></div>
+<figure><img loading="lazy" src="assets/images/prototype.jpg" alt="Early lab setup with red cups beneath the wrist camera"><figcaption>Fig. 06 &nbsp; Early pickup tests</figcaption></figure></div>
+<p>We originally considered Jenga. Removing a block would have required reasoning about which pieces carried the load. Building a pyramid gave us a known support pattern while keeping the challenge of precise placement.</p>
+<p>Our approach depends on consistent dimensions, readable tags and an intact stack. A useful next step would be to check the placement after every release and retry a dropped cup. Estimating cup rims directly could also let the robot handle unmarked cups of different sizes.</p></div></section>
+<section id="team"><div><small>06 / Group 33</small><h2>Team</h2></div>
+<div><p class="lead">Visud Chang, Aarushi Gupta, Fei Nan and Mahesh Acharya</p>
+<p>UC Berkeley · EECS C106A · Fall 2026</p>
+<!-- Add verified bios and contributions here. --></div></section>
+<section id="materials"><div><small>07 / Resources</small><h2>Materials</h2></div>
+<div><ul>
+<li><a href="assets/images/stack.png">Stacking flowchart</a> · <a href="assets/images/unstack.png">Unstacking flowchart</a></li>
+</ul></div></section>
+</main>
+<footer><div>UC Berkeley / EECS C106A · Fall 2026
+<p><strong>AI disclosure.</strong> We used AI to help plan and outline our code and to debug it.</p></div>
+<a href="#top">Back to top ↑</a></footer>
+</body></html>
