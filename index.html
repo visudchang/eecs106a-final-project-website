@@ -84,7 +84,7 @@
 <ol class="sequence">
   <li><strong>Set the starting view.</strong> We position the wrist camera above the workspace and launch the ROS 2 system, as described below. The planner saves the starting joint angles so the arm can return to this view.</li>
   <li><strong>Locate the cups and tape.</strong> The gripper opens. Then the camera reads the cup markers and finds the blue tape in the depth data. We transform both sets of measurements into the robot’s base frame. The tape gives us the first placement and the table height.</li>
-  <li><strong>Check reachability.</strong> Before a physical build, we launch a separate dry run with <code>dry_run:=true</code>. The arm and gripper stay still. The robot measures every cup once from the starting view. MoveIt then checks four poses per cup, assuming each earlier cup landed exactly on its target. This checks the endpoints only. The planner still has to find a path between them during execution.</li>
+  <li><strong>Check reachability.</strong> Before a physical build, we launch a separate dry run with <code>dry_run:=true</code>. The arm and gripper stay still. The robot measures every cup once from the starting view. MoveIt then checks four poses per cup (40 for a ten-cup build), assuming each earlier cup landed exactly on its target. This checks the endpoints only. The planner still has to find a path between them during execution.</li>
   <li><strong>Refine the pickup.</strong> Before the first placement, the arm moves the camera directly above the tape for a closer look. For each pickup, it moves the camera directly above the chosen cup to measure its center again.</li>
   <li><strong>Plan the move.</strong> The planner computes the destination from the tape or earlier cup positions. It sets the carry height from the tallest cup and checks each motion against the planning scene.</li>
   <li><strong>Pick and place.</strong> The gripper descends, closes around the cup and lifts it clear of the stack. The arm carries it across, lowers it onto the table or two supporting cups, releases it and retreats vertically.</li>
@@ -122,22 +122,34 @@
 <figure><a href="assets/images/unstack.png"><img loading="lazy" src="assets/images/unstack.png" alt="Unstacking decision flow for removing and nesting cups"></a><figcaption>Fig. 06 &nbsp; Unstacking sequence.</figcaption></figure>
 </div></section>
 <section id="results"><div><small>04 / Testing</small><h2>Results</h2></div>
-<div><p class="lead">Six cups form three levels, with the top cup resting across the middle pair.</p>
-<div class="split"><figure><img src="assets/images/pyramid.jpg" loading="lazy" alt="Six tagged paper cups balanced in rows of three, two and one above blue tape"><figcaption>Fig. 07 &nbsp; Six-cup pyramid</figcaption></figure>
-<div><h3>Project demo</h3><p>Follow the arm from the initial pickup through pyramid assembly and nesting.</p>
+<div><p class="lead">In the lab, the robot built pyramids of three, six and ten cups, and nested the six- and ten-cup pyramids back into a single column. At the live showcase, it crushed cups and could not finish.</p>
+<h3>What the robot did</h3>
+<p>In the successful lab runs, the robot completed each task without anyone guiding the arm between moves.</p>
+<ul class="sequence">
+  <li><strong>Built three-, six- and ten-cup pyramids.</strong> The ten-cup pyramid stands four levels high, with each upper cup resting across two cups below.</li>
+  <li><strong>Nested six- and ten-cup pyramids.</strong> In separate runs, the robot took each standing pyramid apart from the top and nested every cup into one column beside the base.</li>
+</ul>
+<p>We report which tasks the robot completed, not how often it completed them. A success rate would require counting complete runs at each size and recording where each failed attempt stopped.</p>
+<div class="split"><figure><img src="assets/images/pyramid.jpg" loading="lazy" alt="Six tagged paper cups balanced in rows of three, two and one above blue tape"><figcaption>Fig. 07 &nbsp; Six-cup pyramid built by the robot</figcaption></figure>
+<div><h3>Project demo</h3><p>The recorded demo follows the six-cup case, from the first pickup through pyramid assembly and nesting.</p>
 <a href="https://drive.google.com/file/d/1hAziKCqQmLXnGImW1uXjIKeEz4cXYx2S/view">Watch on Google Drive ↗</a></div></div>
 <video controls playsinline preload="metadata" hidden aria-label="TriCup Stacker project demonstration"></video>
-<h3>Live Demonstration</h3>
-<p>During testing, we successfully constructed 3, 6, and 10 cup pyramids and unstacked both 6 and 10 cup pyramids. However, during the live showcase, the robot crushed the cups and was unable to complete the stacking sequence. We presented a recording of a successful run instead. This highlighted a remaining challenge in achieving consistent performance across repeated trials.</p>
-<h3>What the dry run tells us</h3>
-<p>Before moving the arm, we check four poses per cup with MoveIt. The gripper stays still while the planner tests the approach, grasp, carry destination and release. A ten-cup build therefore checks 40 poses. Each can be reachable on its own even when the path between two poses is blocked.</p>
-<p>The software supports a four-level pyramid and separate nesting runs for six and ten cups. The six-cup photo documents the final geometry. Measuring repeatability would require counting complete runs at each size and recording where failed attempts stopped.</p></div></section>
+<h3>The live showcase</h3>
+<p>The live demonstration was unsuccessful. During the attempt, the gripper crushed cups and the robot could not complete the pyramid. We showed the recorded lab demo instead.</p>
+<h3>Possible causes</h3>
+<p>We did not confirm why the cups were crushed. We would investigate three possibilities.</p>
+<ul class="sequence">
+  <li><strong>Grip setting.</strong> We tuned the closing position and force for the cups we used in the lab. A softer or wider cup could deform at the same setting.</li>
+  <li><strong>Camera calibration.</strong> If the wrist mount shifted by even a few millimeters, the fingers could descend onto the cup wall instead of passing around it.</li>
+  <li><strong>Workspace measurements.</strong> Changes in lighting or marker placement could affect the estimated table height or cup center. A reachability check alone would miss a contact problem.</li>
+</ul>
+<p>To distinguish these possibilities, we would compare the measured cup center and table height against known references, then check the finger alignment before closing the gripper. If a centered grasp still deformed the cup, we would test how the grip setting and cup stiffness affected the result.</p></div></section>
 <section id="conclusion"><div><small>05 / Lessons</small><h2>Conclusion</h2></div>
 <div>
 <h3>How well did we meet our goals?</h3>
 <ul class="sequence">
   <li><strong>Autonomous localization.</strong> After we set the starting view, the robot located the blue tape and tagged cups without manually entered coordinates. During nesting, it used the pyramid layout to find hidden cups and checked their positions from above as they came into view.</li>
-  <li><strong>Stable placement.</strong> We built 3, 6, and 10 cup pyramids in testing. In the 10 cup build, the lower rows stayed in place as the arm added the fourth level. A cup that shifted after release could still throw off the next placement because the planner normally used the recorded release position.</li>
+  <li><strong>Stable placement.</strong> We built 3-, 6-, and 10-cup pyramids in testing. In the 10-cup build, the lower rows stayed in place as the arm added the fourth level. A cup that shifted after release could still throw off the next placement because the planner normally used the recorded release position.</li>
   <li><strong>No collisions or cup damage.</strong> We fell short of this goal during the live showcase. The robot crushed the cups before it could finish stacking. Our dry run checked whether the arm could reach each pose, but it could not tell us how the cups would respond to the gripper.</li>
   <li><strong>Nesting.</strong> We successfully dismantled both 6- and 10-cup pyramids from the top down. In each case, the arm nested all the cups in a single column beside the original base.</li>
 </ul>
@@ -151,10 +163,19 @@
 </div>
 <p>On our first pickup attempt, the UR7e reached toward a power block. That calibration problem showed us why we needed to check two things separately. Could the camera identify the right cup, and did the position we sent to the arm put the fingertips over that cup? Even a perfectly readable marker cannot compensate for an inaccurate transform between the camera and the arm.</p>
 
+<h3>Flaws and shortcuts</h3>
+<ul class="sequence">
+  <li><strong>Hand-tuned grip.</strong> The gripper closes to one fixed position chosen by hand for our cups. It does not measure the cup or detect when it has made contact.</li>
+  <li><strong>Hand-measured camera offsets.</strong> We corrected the camera-to-fingertip error by jogging the arm over a cup and entering the difference: 6 mm in x and 2 mm in y. Moving the camera means measuring again.</li>
+  <li><strong>Prepared workspace.</strong> The robot needs blue tape on the table, a printed marker with a white border on every cup, and identical cups.</li>
+  <li><strong>No check after release.</strong> Placed cups are not remeasured by default, so the planner never learns about a cup that shifted.</li>
+  <li><strong>No recovery.</strong> Any planning or execution failure ends the run. Building and nesting are also separate launches that a person starts.</li>
+  <li><strong>Fixed obstacles.</strong> The table is the only fixed obstacle we define in <code>obstacles.yaml</code>. The planner adds cup models separately.</li>
+</ul>
 <h3>What we would improve first</h3>
-<p>Our first change would be to check where each cup actually landed. We already measure a cup from above before picking it up, but after release we usually trust the position we commanded. That means we spend time refining a pickup, then build the next layer on an estimate we haven’t checked.</p>
-<p><strong>Verify each placement before moving on.</strong> We would replace the fixed job queue with a state machine that cycles through observing the stack, choosing a move, executing it and checking the result. For example, if cup 2 slides 6 mm, the midpoint for cup 3 moves 3 mm. After the gripper retreats, we would measure both supports again, update their positions in MoveIt and recalculate the midpoint. If we can’t see both supports, the arm should try another viewing angle. If the spacing falls outside our limits, it should pause for a correction before placing cup 3.</p>
-<p><strong>Find cups without reading a tag on each one.</strong> The tags give us two pieces of information at once, a cup’s identity and its location. For stacking, any identical cup can fill the next open spot. We would start by looking for the circular, closed ends of the inverted cups in the camera image and using depth to estimate their centers and heights. We could keep the tags during testing to compare the two position estimates, especially when neighboring cups overlap in the image.</p>
+<p><strong>Check the grasp before a build.</strong> We would verify the camera calibration against a reference tag, then test a single grasp in place. Comparing the finger position with a successful lab grasp could help flag a problem before the arm lifts the cup.</p>
+<p><strong>Verify each placement before moving on.</strong> We would replace the fixed job queue with a state machine that cycles through observing the stack, choosing a move, executing it and checking the result. For example, if cup 2 slides 6 mm, the midpoint for cup 3 moves 3 mm. After the gripper retreats, we would measure both supports again, update their positions in MoveIt and recalculate the midpoint. If we can’t see both supports, the arm should try another viewing angle. If the spacing falls outside our limits, it should pause before placing cup 3. For a misplaced cup, the robot could locate it again and plan a corrective grasp.</p>
+<p><strong>Find cups without reading a tag on each one.</strong> The tags give us two pieces of information at once, a cup’s identity and its location. For stacking, any identical cup can fill the next open spot. We would start by looking for the circular, closed ends of the inverted cups in the camera image and using depth to estimate their centers and heights. We could keep the tags during testing to compare the two position estimates, especially when neighboring cups overlap in the image. Measuring cup widths and heights could also let us adjust the grip, spacing and clearance for different cup sizes and pyramid patterns.</p>
 <p><strong>Choose the next cup from the stack we see.</strong> Right now we specify the removal order in advance for each pyramid size. Instead, we would use the measured centers and heights to work out which cups support others. A cup would be eligible for removal only when nothing rests on it and the gripper has room to approach. We would test this on a partially dismantled pyramid, where the robot needs to decide how to continue without knowing which cups were already removed.</p>
 </div></section>
 <section id="team"><div><small>06 / Group 33</small><h2>Team</h2></div>
@@ -200,7 +221,10 @@
 <div><ul>
 <li><a href="https://github.com/visudchang/eecs106a-final-project">TriCup Stacker source code, ROS 2 launch file and setup instructions ↗</a></li>
 <li><a href="assets/images/stack.png">Stacking flowchart</a> · <a href="assets/images/unstack.png">Unstacking flowchart</a></li>
-</ul></div></section>
+<li><a href="assets/images/ros-graph.svg">ROS 2 node diagram</a> · <a href="assets/images/tf-tree.svg">TF frame tree</a></li>
+<li><a href="https://drive.google.com/file/d/1hAziKCqQmLXnGImW1uXjIKeEz4cXYx2S/view">Project demo video ↗</a></li>
+</ul>
+<p><strong>CAD models and URDFs.</strong> We did not design or build any custom hardware, so there are no CAD models. We wrote no URDFs. The robot model comes from the standard UR packages for ROS 2. The camera and gripper are off-the-shelf parts.</p></div></section>
 </main>
 <footer><div>UC Berkeley / EECS C106A · Fall 2026
 <p><strong>AI disclosure.</strong> We used AI to help plan and outline our code and to debug it.</p></div>
