@@ -27,19 +27,19 @@
 <p>We designed TriCup Stacker for pyramids of three, six and ten cups. A camera on the UR7e’s wrist reads a unique marker on each inverted cup. The robot uses those measurements to decide where to grip each cup, how high to lift it and where to set it down.</p>
 <h3>Why stacking is tricky</h3>
 <p>Every placement changes what the camera can see and where the arm can move. A path that worked for the first cup could knock over the third. To take the pyramid apart, the robot also has to find cups that were hidden when it began.</p>
-<h3>What counts as success</h3>
-<p>We judged a run against four criteria.</p>
-<ul class="sequence">
-  <li><strong>Autonomous localization.</strong> From one starting view, the robot finds the tape and every cup marker, with no one positioning the arm or typing in coordinates. During nesting, it locates hidden cups from the pyramid layout and confirms each one from above.</li>
-  <li><strong>Stable placement.</strong> Each cup sits flat on the table or centered across its two supports, and it stays where it was released, so the next layer has a dependable base.</li>
-  <li><strong>No collisions or cup damage.</strong> The arm, gripper and carried cup never strike the table, fixed obstacles or standing cups. The gripper holds each cup firmly enough to carry it without crushing or denting it.</li>
-  <li><strong>Nesting.</strong> The robot takes the pyramid apart from the top and nests every cup into a single column beside the original base.</li>
-</ul>
 <h3>Where else could this be useful?</h3>
 <p>In a warehouse, a palletizing robot needs to line up boxes so each layer supports the next. On a packaging line, a robot collecting reusable trays needs to lift each tray clear of its neighbors and align it with a growing stack. Both tasks call for the same skills we explored here, from locating objects with a camera to adjusting the arm’s path as the stack grows.</p>
 </div></section>
 <section id="design"><div><small>02 / Geometry</small><h2>Design</h2></div>
-<div><h3>Where should the robot put the next cup when the last one covered its only mark on the table?</h3>
+<div><h3>What counts as success</h3>
+<p>We designed the system around four goals.</p>
+<ul class="sequence">
+  <li><strong>Autonomous localization.</strong> Once we set the starting view, the robot should locate the tape and cups without manually entered coordinates. During nesting, it should locate hidden cups as they become exposed.</li>
+  <li><strong>Stable placement.</strong> Each cup should sit flat on the table or balance across two supports and stay in place as the next layer goes up.</li>
+  <li><strong>No collisions or cup damage.</strong> The arm should clear nearby obstacles, and the gripper should hold each cup without denting or crushing it.</li>
+  <li><strong>Nesting.</strong> The robot should dismantle the pyramid from the top and nest every cup in one column beside the original base.</li>
+</ul>
+<h3>Where should the robot put the next cup when the last one covered its only mark on the table?</h3>
 <p>We use a strip of blue tape to tell the arm where to begin. Once the first cup covers it, the cups themselves become landmarks. Each new upper cup has to balance across two supports, so a small error in the base can affect every row above it.</p>
 <h3>Building from a single reference</h3>
 <p>We turn each cup upside down for a wide base and a flat surface for its unique ArUco marker. Identical cups simplify the math. Each is 67 mm wide and 68 mm tall. We leave a 4 mm gap between neighbors so the base centers sit 71 mm apart.</p>
@@ -48,21 +48,35 @@
 <figcaption aria-live="polite"></figcaption></figure>
 <p>We extend the base by one cup, then work diagonally upward. Each upper target sits one cup height above the midpoint of its two supports. If the calculated support spacing falls outside 62–101 mm, the planner stops. This check makes the stack less sensitive to misplaced cups, though changing cup sizes still requires new dimensions.</p>
 <h3>Design trade-offs</h3>
-<p>Each choice below made one part of the problem easier and pushed a cost somewhere else. We weighed them against three goals. <em>Robustness</em> means the run still succeeds when measurements are slightly off. <em>Durability</em> means cups survive many cycles without damage. <em>Cycle time</em> is how long one pick and place takes.</p>
+<p>We weighed how well the robot handles measurement errors, how the cups hold up to repeated handling and how long each pick and place takes.</p>
 <dl class="tradeoffs">
   <dt>Tagged uniform cups</dt>
-  <dd>A 25 mm ArUco tag tells the camera which cup it is looking at and where its center is, without modeling the cup’s shape. Because every cup is 67 mm wide and 68 mm tall, spacing, grasp height and carry height are fixed numbers. <strong>Robustness:</strong> cup identity is never ambiguous. However, a tag read near the edge of the image is less accurate, and a cup of a different size breaks the geometry. <strong>Durability:</strong> we tuned a single partial grip that closes at low force, so the fingers stall against the cup wall instead of crushing it. That only works because every cup is identical. <strong>Cycle time:</strong> each cup takes one marker lookup, with no per-cup shape estimation.</dd>
+  <dd>
+    <p><strong>Robustness.</strong> Each cup has a unique marker ID. The detector assumes a 25.4 mm tag, and position estimates can be less accurate near the image edge.</p>
+    <p><strong>Durability.</strong> We tuned a partial, low-force grip to reduce crushing. A different cup width or stiffness could require adjusting the grip.</p>
+    <p><strong>Cycle time.</strong> Uniform dimensions let us reuse the same spacing and grasp depth without estimating each cup’s shape.</p>
+  </dd>
   <dt>Blue tape</dt>
-  <dd>The camera finds the tape by color in its point cloud. It gives the first placement and the table height with no extra hardware. <strong>Robustness:</strong> the color threshold depends on lighting and needs at least 30 matching points. Once cup 1 covers the tape, every later layer has to be located from cups. If the tape is re-laid in a different spot, the whole pyramid moves with it. <strong>Cycle time:</strong> the tape is measured once, at the start of a run, plus one closer look before cup 1 is placed.</dd>
+  <dd>
+    <p><strong>Robustness.</strong> Moving the tape shifts the entire layout. Lighting affects detection because at least 30 points must pass the color filter.</p>
+    <p><strong>Cycle time.</strong> We take one close look at the tape before placing cup 1. After that, the planner uses cup positions to locate the next target.</p>
+  </dd>
   <dt>Wrist sensing</dt>
-  <dd>Because the camera rides on the arm, it can move directly above a cup and measure it near the image center, where we calibrated the camera-to-fingertip offset. <strong>Robustness:</strong> the second look corrects the estimate from the starting view and lets nesting find cups that were hidden at the start. The measurement is only as good as the wrist-to-camera transform, and the camera cannot see the cup once the gripper is over it. <strong>Cycle time:</strong> every closer look adds an arm move, a 0.5 s settling pause and a 0.8 s sampling window.</dd>
+  <dd>
+    <p><strong>Robustness.</strong> Moving above each cup brings its marker near the image center, where we calibrated the camera offset. This helps refine the pickup, but an error in the wrist-to-camera transform still affects the grasp.</p>
+    <p><strong>Cycle time.</strong> Each closer look adds an arm movement, a 0.5-second settling pause and at least 0.8 seconds of sampling.</p>
+  </dd>
   <dt>Vertical travel</dt>
-  <dd>The arm lifts straight up, carries the cup with its bottom 60 mm above the tallest cup, then descends straight down. <strong>Robustness:</strong> the gripper and carried cup never sweep sideways through the pyramid. If a straight path cannot be planned, the run stops rather than improvising a route while holding a cup. <strong>Durability:</strong> there is no sideways contact. The gripper opens with the cup 3 mm above the table or 10 mm above its supports, so the fingers never press down on the layer below. <strong>Cycle time:</strong> up, over and down takes longer than a direct arc, and the lift grows as the pyramid gets taller.</dd>
+  <dd>
+    <p><strong>Robustness.</strong> Vertical approaches reduce the risk of brushing neighboring cups. If the planner cannot find a straight path while carrying a cup, it stops the run.</p>
+    <p><strong>Durability.</strong> The gripper aims to release each cup 3 mm above the table or 10 mm above its supports to limit downward pressure on the stack.</p>
+    <p><strong>Cycle time.</strong> The planner recalculates carry height for each move to keep the cup’s bottom 60 mm above the tallest cup. As the stack grows, the arm travels farther to maintain that clearance.</p>
+  </dd>
 </dl>
 <h3>What happens if a cup shifts after release</h3>
 <p>By default, the planner does not remeasure cups it has already placed. It records where the gripper opened and uses that as the cup’s position, because that is usually more accurate than a tag read off-center from the starting view. The weakness is that nothing checks the cup after release. It drops the last few millimeters, and the fingers can brush it as they open and retreat.</p>
-<p>Take the three-cup pyramid. Cup 3 belongs one cup height above the midpoint of cups 1 and 2. If cup 2 slides 6 mm after release, the real midpoint moves 3 mm, but the planner still aims at the stored one. Cup 3 lands 3 mm off center and bears more weight on one support than the other. In a taller pyramid, the planner also records cup 3 at its intended position rather than where it actually settled. The error then carries into the next layer and can add to new ones.</p>
-<p>The shift also misleads the rest of the planner. The 62–101 mm spacing check uses stored positions, so it still passes. MoveIt keeps the cup’s collision cylinder in its old place. The 10 mm margin absorbs small shifts, but a larger one can leave the real cup outside the region the arm avoids. A <code>remeasure_placed</code> option reads the tags of placed cups again before each placement. It catches these shifts at the cost of extra time and the lower accuracy of off-center tag readings.</p>
+<p>Take the three-cup pyramid. Cup 3 belongs one cup height above the midpoint of cups 1 and 2. If cup 2 slides 6 mm after release, the real midpoint moves 3 mm, but the planner still aims at the stored one. The target for cup 3 is now 3 mm off center, which can load one support more heavily than the other. In a taller pyramid, the planner also records cup 3 at its intended position rather than where it actually settled. The error then carries into the next layer and can add to new ones.</p>
+<p>The shift also misleads the rest of the planner. The 62–101 mm spacing check uses stored positions, so it still passes. MoveIt keeps the cup’s collision cylinder in its old place. The 10 mm margin absorbs small shifts, but a larger one can leave the real cup outside the region the arm avoids. Enabling <code>remeasure_placed</code> lets the planner update stored positions when it detects those tags again. A hidden tag can leave a shift undetected, and off-center readings can introduce new errors.</p>
 <h3>Taking the pyramid apart</h3><p>Only the top tag needs to be visible at first. We predict where hidden cups should be and check each one from above as it becomes exposed. For six cups, the arm removes 6, 5, 3, 4, 2 and 1 in that order, nesting each beside the original base position.</p></div></section>
 <section id="implementation"><div><small>03 / System</small><h2>Implementation</h2></div>
 <div><h3>From scattered cups to a nested stack</h3>
@@ -79,21 +93,21 @@
 </ol>
 <h3>How the software fits together</h3>
 <p>The system is a set of ROS 2 nodes that pass messages to each other. Five of them are ours. The rest come from ROS 2 packages, MoveIt and the hardware vendors.</p>
-<figure><a href="assets/images/ros-graph.svg"><img loading="lazy" src="assets/images/ros-graph.svg" alt="ROS 2 node diagram. The RealSense driver feeds the team's process_pointcloud and aruco_detector nodes, which publish /tape_pose and /cup_N_pose to main.py. The team's static_tf_transform publishes the camera mount on /tf_static. main.py calls MoveIt services, sends trajectories to the UR driver, reads /joint_states and commands the gripper over a socket. planning_scene_obstacles adds the work table to MoveIt through /apply_planning_scene."></a><figcaption>Fig. 02 &nbsp; ROS 2 nodes and topics. Shaded boxes are team code. Select to enlarge.</figcaption></figure>
+<figure><a href="assets/images/ros-graph.svg"><img loading="lazy" src="assets/images/ros-graph.svg" alt="ROS 2 node diagram. The RealSense driver feeds the team's process_pointcloud and aruco_detector nodes, which publish /tape_pose and /cup_N_pose to main.py. The team's static_tf_transform publishes the camera mount on /tf_static. main.py calls MoveIt services, sends trajectories to the UR driver, reads /joint_states and commands the gripper over a socket. planning_scene_obstacles adds the work table to MoveIt through /apply_planning_scene."></a><figcaption>Fig. 02 &nbsp; ROS 2 nodes and topics. Shaded boxes are team code.</figcaption></figure>
 <p><strong>Our code.</strong> <code>process_pointcloud.py</code> and <code>aruco_detector.py</code> turn camera data into the tape position and the cup centers. <code>static_tf_transform.py</code> tells ROS 2 where the camera sits on the wrist. <code>planning_scene_obstacles.py</code> loads the work table from <code>obstacles.yaml</code> as a 1.2 × 1.2 m box. <code>main.py</code> makes every decision. It runs the job queue, computes each pick and place target, records where cups were released and stops the run if anything fails.</p>
 <p><strong>What we built on.</strong> ROS 2 provides the topics, services and TF library that connect the nodes. The RealSense driver publishes the color image, depth point cloud and camera frames. OpenCV detects the ArUco markers inside our detector. MoveIt solves inverse kinematics, plans straight-line paths, falls back to RRTConnect and checks collisions against the planning scene. The UR driver reports joint angles and runs the trajectory controller. MoveIt only plans the motion. <code>main.py</code> sends each finished trajectory directly to the UR controller. In its default mode, it also commands the gripper over the robot’s URCap socket rather than through a ROS topic, so it can close partway at low force.</p>
 <h3>What the launch file starts</h3>
 <p>The UR driver runs separately and must already be connected to the arm. One command then starts everything else:</p>
 <p><code>ros2 launch planning final_project_bringup.launch.py run_pick_place:=true test_mode:=all</code></p>
-<p>The launch file <code>final_project_bringup.launch.py</code> includes the MoveIt launch for the UR7e, with RViz, and the RealSense launch, with the point cloud on and color at 1920 × 1080 and 30 fps. It then starts our four support nodes. It passes <code>obstacles.yaml</code> to the planning scene node and sets the detector to watch tags 1–10 with a 25.4 mm side. After a 5-second delay, it starts <code>main.py</code>. That node also waits on its own until MoveIt, the controller and the gripper are reachable.</p>
+<p>The launch file <code>final_project_bringup.launch.py</code> includes the MoveIt launch for the UR7e, with RViz, and the RealSense launch, with the point cloud on and color at 1920 × 1080 and 30 fps. It then starts our four support nodes. It passes <code>obstacles.yaml</code> to the planning scene node and sets the detector to watch tags 1–10 with a 25.4 mm side. After a 5-second delay, it starts <code>main.py</code>. The node waits for MoveIt services, the trajectory controller and joint states. In the default gripper mode, startup checks only that the robot IP is set. Gripper connectivity remains unverified until the first command.</p>
 <p>A few launch arguments select the run. <code>run_pick_place</code> defaults to false, so the same file can bring up sensing and planning for a check in RViz without moving the arm. <code>test_mode</code> picks the job: <code>all</code> for six cups, <code>all10</code> for ten, <code>restack</code> or <code>restack10</code> for nesting, or <code>testN</code> to stop after N cups. <code>dry_run:=true</code> checks reachability without moving. <code>velocity_scale</code> and <code>acceleration_scale</code> default to 15% of the arm’s maximum.</p>
 <h3>Seeing the work area</h3>
 <p>Our UR7e carries a gripper and a wrist-mounted RealSense camera. From an initial observation pose, two ROS 2 nodes process the camera data in parallel. Both express their measurements in the robot’s <code>base_link</code> frame before publishing.</p>
-<p><strong>From camera to base.</strong> A measurement starts in <code>camera_color_optical_frame</code> or <code>camera_depth_optical_frame</code>. To reach <code>base_link</code>, ROS 2 chains three kinds of transforms. The RealSense driver links the optical frames to <code>camera_link</code>. Our <code>static_tf_transform.py</code> links <code>camera_link</code> to <code>wrist_3_link</code>. It uses a calibrated mount offset, published once at startup. The UR robot model links the wrist back to <code>base_link</code> using the current joint angles. Because that last part changes whenever the arm moves, the same pixel maps to a different point on the table from each pose. The detectors look up the full chain at the moment of each measurement.</p>
-<figure><a href="assets/images/tf-tree.svg"><img loading="lazy" src="assets/images/tf-tree.svg" alt="TF frame tree. world connects to base_link, then through the arm links to wrist_3_link. From the wrist, flange leads to tool0, ft_frame is the force sensor, and the team's static transform leads to camera_link, which the RealSense driver connects to the color and depth optical frames. base_link, tool0 and camera_color_optical_frame are highlighted as the frames the planner uses."></a><figcaption>Fig. 03 &nbsp; TF frame tree. The thick highlighted link is the team’s camera mount. Select to enlarge.</figcaption></figure>
+<p><strong>From camera to base.</strong> A measurement starts in <code>camera_color_optical_frame</code> or <code>camera_depth_optical_frame</code>. To reach <code>base_link</code>, ROS 2 chains three kinds of transforms. The RealSense driver links the optical frames to <code>camera_link</code>. Our <code>static_tf_transform.py</code> links <code>camera_link</code> to <code>wrist_3_link</code>. It uses a calibrated mount offset, published once at startup. The UR robot model links the wrist back to <code>base_link</code> using the current joint angles. Because that last part changes whenever the arm moves, the same pixel maps to a different point on the table from each pose. Both detectors request the latest available transform, which may differ from the transform at the camera frame’s timestamp.</p>
+<figure><a href="assets/images/tf-tree.svg"><img loading="lazy" src="assets/images/tf-tree.svg" alt="TF frame tree. world connects to base_link, then through the arm links to wrist_3_link. From the wrist, flange leads to tool0, ft_frame is the force sensor, and the team's static transform leads to camera_link, which the RealSense driver connects to the color and depth optical frames. base_link, tool0 and camera_color_optical_frame are highlighted as the frames the planner uses."></a><figcaption>Fig. 03 &nbsp; TF frame tree. The thick highlighted link is the team’s camera mount.</figcaption></figure>
 <p><strong>Table reference.</strong> <code>process_pointcloud.py</code> converts point colors to HSV and keeps blue points with hue 100–130, saturation at least 120 and value at least 50. With at least 30 matches, it publishes their mean on <code>/tape_pose</code>. The x and y coordinates locate cup 1 and z gives the table height.</p>
 <p><strong>Cup centers.</strong> <code>aruco_detector.py</code> reads DICT_5X5_50 markers in the color image and publishes each center on <code>/cup_&lt;id&gt;_pose</code>. Before each grasp, the wrist moves directly above the cup for a second measurement. Once the tape disappears, visible tag heights and their known levels provide another estimate of table height.</p>
-<figure><a href="assets/images/rviz.png"><img loading="lazy" src="assets/images/rviz.png" alt="RViz showing the table point cloud, camera image and coordinate frames"></a><figcaption>Fig. 04 &nbsp; Camera measurements in RViz. Select to enlarge.</figcaption></figure>
+<figure><a href="assets/images/rviz.png"><img loading="lazy" src="assets/images/rviz.png" alt="RViz showing the table point cloud, camera image and coordinate frames"></a><figcaption>Fig. 04 &nbsp; Camera measurements in RViz.</figcaption></figure>
 <h3>From a cup center to six joint angles</h3>
 <p>The job queue in <code>main.py</code> converts each fingertip target into a downward-facing <code>tool0</code> pose, accounting for the 140 mm gripper. MoveIt solves inverse kinematics for all six joints.</p>
 <table><thead><tr><th>Motion</th><th>Horizontal target</th><th>Fingertip height</th></tr></thead><tbody>
@@ -104,8 +118,8 @@
 <h3>Choosing a path</h3>
 <p>MoveIt models fixed obstacles as boxes and each cup as a cylinder with 10 mm added to its radius. We sample straight paths every 5 mm and require at least 99% completion with no joint jump above 0.35 radians. The arm lifts vertically before crossing the stack and descends vertically at the destination.</p>
 <p>Only an empty gripper moving to an observation or approach pose can fall back to RRTConnect to plan around obstacles. If a carry path fails, the arm stops. This trades some completed runs for more predictable motion near the pyramid.</p>
-<figure><a href="assets/images/stack.png"><img loading="lazy" src="assets/images/stack.png" alt="Stacking decision flow from detecting cups to placing each layer"></a><figcaption>Fig. 05 &nbsp; Stacking sequence. Select to enlarge.</figcaption></figure>
-<figure><a href="assets/images/unstack.png"><img loading="lazy" src="assets/images/unstack.png" alt="Unstacking decision flow for removing and nesting cups"></a><figcaption>Fig. 06 &nbsp; Unstacking sequence. Select to enlarge.</figcaption></figure>
+<figure><a href="assets/images/stack.png"><img loading="lazy" src="assets/images/stack.png" alt="Stacking decision flow from detecting cups to placing each layer"></a><figcaption>Fig. 05 &nbsp; Stacking sequence.</figcaption></figure>
+<figure><a href="assets/images/unstack.png"><img loading="lazy" src="assets/images/unstack.png" alt="Unstacking decision flow for removing and nesting cups"></a><figcaption>Fig. 06 &nbsp; Unstacking sequence.</figcaption></figure>
 </div></section>
 <section id="results"><div><small>04 / Testing</small><h2>Results</h2></div>
 <div><p class="lead">Six cups form three levels, with the top cup resting across the middle pair.</p>
@@ -113,28 +127,35 @@
 <div><h3>Project demo</h3><p>Follow the arm from the initial pickup through pyramid assembly and nesting.</p>
 <a href="https://drive.google.com/file/d/1hAziKCqQmLXnGImW1uXjIKeEz4cXYx2S/view">Watch on Google Drive ↗</a></div></div>
 <video controls playsinline preload="metadata" hidden aria-label="TriCup Stacker project demonstration"></video>
+<h3>Live Demonstration</h3>
+<p>During testing, we successfully constructed 3, 6, and 10 cup pyramids and unstacked both 6 and 10 cup pyramids. However, during the live showcase, the robot crushed the cups and was unable to complete the stacking sequence. We presented a recording of a successful run instead. This highlighted a remaining challenge in achieving consistent performance across repeated trials.</p>
 <h3>What the dry run tells us</h3>
 <p>Before moving the arm, we check four poses per cup with MoveIt. The gripper stays still while the planner tests the approach, grasp, carry destination and release. A ten-cup build therefore checks 40 poses. Each can be reachable on its own even when the path between two poses is blocked.</p>
 <p>The software supports a four-level pyramid and separate nesting runs for six and ten cups. The six-cup photo documents the final geometry. Measuring repeatability would require counting complete runs at each size and recording where failed attempts stopped.</p></div></section>
 <section id="conclusion"><div><small>05 / Lessons</small><h2>Conclusion</h2></div>
 <div>
-<p class="lead">The blue tape told the robot where to start. The cups themselves showed it where to build the next layer.</p>
 <h3>How well did we meet our goals?</h3>
-<p>We set out to have the UR7e locate and stack cups without anyone guiding the arm between moves. The six-cup pyramid illustrates what made that possible. The blue tape gave us a starting point, but by the third level the most useful landmarks were the two cups directly below the top one. By default, we used the recorded release positions to calculate that midpoint. If a cup shifted after release, the next target could be off. The planner also offers an option to remeasure placed cups.</p>
-<p>We used the same placement rules to plan pyramids of three, six and ten cups. Taking a pyramid apart introduced a different challenge. The top cup can hide the markers below it, so the robot uses the known layout to decide where to look next. It checks each newly exposed cup from above before moving it to the nested stack.</p>
-<p>One question remains open. How often can the arm go from scattered cups to a pyramid and back to a single stack without help? Our dry run checks whether the arm can reach individual poses. It cannot tell us whether the gripper will hold a cup through the transfer or whether the cup will settle evenly after release. To measure reliability, we would repeat the full cycle at each size and record the first failed move in each trial.</p>
+<ul class="sequence">
+  <li><strong>Autonomous localization.</strong> After we set the starting view, the robot located the blue tape and tagged cups without manually entered coordinates. During nesting, it used the pyramid layout to find hidden cups and checked their positions from above as they came into view.</li>
+  <li><strong>Stable placement.</strong> We built 3, 6, and 10 cup pyramids in testing. In the 10 cup build, the lower rows stayed in place as the arm added the fourth level. A cup that shifted after release could still throw off the next placement because the planner normally used the recorded release position.</li>
+  <li><strong>No collisions or cup damage.</strong> We fell short of this goal during the live showcase. The robot crushed the cups before it could finish stacking. Our dry run checked whether the arm could reach each pose, but it could not tell us how the cups would respond to the gripper.</li>
+  <li><strong>Nesting.</strong> We successfully dismantled both 6- and 10-cup pyramids from the top down. In each case, the arm nested all the cups in a single column beside the original base.</li>
+</ul>
+<p>To measure how reliably we can meet all four goals together, we would repeat the full stacking and nesting cycle and record where each unsuccessful run first went wrong.</p>
 
 <h3>What changed during testing</h3>
-<p>We originally wanted the arm to play Jenga. Before pulling a block, the robot would have to determine how much the tower depended on that block. Switching to cups gave us a support pattern we could predict. We could then focus on how accurately the arm could build a structure and take it apart.</p>
+<p>We originally wanted the arm to play Jenga. Before pulling a block, the robot would have to determine how much the tower depended on that block, then push it, grab it, and stack it. Switching to cups let us keep the grabbing and stacking without the need to probe if the structure of the tower would collapse. We could then focus on how accurately the arm could build a structure and take it apart.</p>
 <div class="split">
-<div><p>The camera recognized our ArUco markers on the table but struggled with the same markers on the cups. We suspected the background mattered. Adding a white border around each marker made it much easier to detect on the cup.</p></div>
+<div><p>The camera recognized our ArUco markers on the table but struggled with the same markers on the cups. After some troubleshooting, we suspected the background mattered, so we added a white border around each marker which made it much easier to detect on the cup.</p></div>
 <figure><img loading="lazy" src="assets/images/prototype.jpg" alt="Early lab setup with red cups beneath the wrist camera"><figcaption>Fig. 08 &nbsp; Early pickup tests</figcaption></figure>
 </div>
-<p>On our first pickup attempt, the UR7e reached toward a power block. That calibration problem showed us why we needed to check two things separately. Could the camera identify the right cup? Did the position we sent to the arm put the fingertips over that cup? Even a perfectly readable marker cannot compensate for an inaccurate transform between the camera and the arm.</p>
+<p>On our first pickup attempt, the UR7e reached toward a power block. That calibration problem showed us why we needed to check two things separately. Could the camera identify the right cup, and did the position we sent to the arm put the fingertips over that cup? Even a perfectly readable marker cannot compensate for an inaccurate transform between the camera and the arm.</p>
 
 <h3>What we would improve first</h3>
-<p>Our first priority would be recovery after a bad placement. The planner stops if the supports are too far apart or if it cannot find a clear path. That helps avoid disturbing the rest of the pyramid, but a single misplaced cup can end the run. We would use the wrist camera to check each cup after release, locate a dropped or misplaced cup and plan a new grasp before adding another layer.</p>
-<p>We would also like to remove the need for printed markers and identical cups. Measuring each cup’s rim and height directly could let the planner adjust its grip, spacing and clearance. We could then test new pyramid patterns and find out which combinations of cup sizes can support another layer.</p>
+<p>Our first change would be to check where each cup actually landed. We already measure a cup from above before picking it up, but after release we usually trust the position we commanded. That means we spend time refining a pickup, then build the next layer on an estimate we haven’t checked.</p>
+<p><strong>Verify each placement before moving on.</strong> We would replace the fixed job queue with a state machine that cycles through observing the stack, choosing a move, executing it and checking the result. For example, if cup 2 slides 6 mm, the midpoint for cup 3 moves 3 mm. After the gripper retreats, we would measure both supports again, update their positions in MoveIt and recalculate the midpoint. If we can’t see both supports, the arm should try another viewing angle. If the spacing falls outside our limits, it should pause for a correction before placing cup 3.</p>
+<p><strong>Find cups without reading a tag on each one.</strong> The tags give us two pieces of information at once, a cup’s identity and its location. For stacking, any identical cup can fill the next open spot. We would start by looking for the circular, closed ends of the inverted cups in the camera image and using depth to estimate their centers and heights. We could keep the tags during testing to compare the two position estimates, especially when neighboring cups overlap in the image.</p>
+<p><strong>Choose the next cup from the stack we see.</strong> Right now we specify the removal order in advance for each pyramid size. Instead, we would use the measured centers and heights to work out which cups support others. A cup would be eligible for removal only when nothing rests on it and the gripper has room to approach. We would test this on a partially dismantled pyramid, where the robot needs to decide how to continue without knowing which cups were already removed.</p>
 </div></section>
 <section id="team"><div><small>06 / Group 33</small><h2>Team</h2></div>
 <div><p>UC Berkeley · EECS C106A · Fall 2026</p>
@@ -142,9 +163,9 @@
   <h3>Visud Chang</h3>
   <dl>
     <dt>Short bio</dt>
-    <dd>TO FILL IN</dd>
+    <dd>Visud is an aerospace engineering student minoring in EECS with interests in mission operations and spacecraft autonomy.</dd>
     <dt>Major contributions</dt>
-    <dd>TO FILL IN</dd>
+    <dd>Visud helped define the project scope and led the motion planning effort. He implemented the cup detection and tracking algorithm, debugged the software, and developed the routines for stacking ten cups and unstacking a variable numbers of cups. He also designed and built the initial project website.</dd>
   </dl>
 </article>
 <article>

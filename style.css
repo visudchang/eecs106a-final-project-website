@@ -84,6 +84,9 @@ footer a{white-space:nowrap}
 .tradeoffs dt,.tradeoffs dd{border-top:1px solid var(--rule);padding:18px 0}
 .tradeoffs dt{font-weight:600}
 .tradeoffs dd{margin:0}
+.tradeoffs dd p{margin:0 0 .85em}
+.tradeoffs dd p:last-child{margin-bottom:0}
+.tradeoffs dd strong{color:var(--accent)}
 @media(max-width:560px){
   .tradeoffs{grid-template-columns:1fr}
   .tradeoffs dd{border-top:0;padding-top:4px}
