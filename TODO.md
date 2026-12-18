@@ -9,9 +9,9 @@
 - [x] Use slides 7–8 to illustrate ROS 2 nodes, topics and the camera-to-base transform. Distinguish team code from MoveIt and ROS 2 functionality.
 - [x] Explain how the launch file connects these components. Check the new execution sequence against the final configuration.
 - [ ] If time allows, illustrate path selection and lift clearance from slides 12–14.
-- [ ] Report the confirmed hardware successes. The team built 3-, 6- and 10-cup pyramids and unstacked both 6- and 10-cup pyramids into a nested column. The embedded clip shows the six-cup case.
-- [ ] Describe the live showcase separately. The robot crushed cups during the live attempt, so the team showed the recorded demo. Avoid assigning a cause without evidence.
-- [ ] Compare those outcomes with the design criteria, especially cup protection and repeatability. Consolidate duplicate dry-run discussion in Implementation.
+- [x] Report the confirmed hardware successes. The team built 3-, 6- and 10-cup pyramids and unstacked both 6- and 10-cup pyramids into a nested column. The embedded clip shows the six-cup case.
+- [x] Describe the live showcase separately. The robot crushed cups during the live attempt, so the team showed the recorded demo. Avoid assigning a cause without evidence.
+- [x] Compare those outcomes with the design criteria, especially cup protection and repeatability. Consolidate duplicate dry-run discussion in Implementation.
 - [ ] Add trial counts or elapsed times only if recorded. Include ten-cup footage or a photo if available.
 - [ ] Replace all “TO FILL IN” fields in Team with a short bio and specific contributions for each member.
 - [ ] Review the robotics repo before making it public. Verify the Materials link and launch file while signed out.

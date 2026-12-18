@@ -106,3 +106,5 @@ footer a{white-space:nowrap}
 [data-theme=lab] .diagram{background:#dce6ea;color:#142e38}
 [data-theme=lab] .diagram button{color:#142e38;border-color:#142e38}
 [data-theme=lab] .lead{font-weight:500}
+
+video{max-height:80vh;background:#000;margin:32px 0}

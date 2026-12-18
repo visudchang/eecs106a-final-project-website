@@ -108,21 +108,35 @@
 <figure><a href="assets/images/unstack.png"><img loading="lazy" src="assets/images/unstack.png" alt="Unstacking decision flow for removing and nesting cups"></a><figcaption>Fig. 06 &nbsp; Unstacking sequence. Select to enlarge.</figcaption></figure>
 </div></section>
 <section id="results"><div><small>04 / Testing</small><h2>Results</h2></div>
-<div><p class="lead">Six cups form three levels, with the top cup resting across the middle pair.</p>
-<div class="split"><figure><img src="assets/images/pyramid.jpg" loading="lazy" alt="Six tagged paper cups balanced in rows of three, two and one above blue tape"><figcaption>Fig. 07 &nbsp; Six-cup pyramid</figcaption></figure>
-<div><h3>Project demo</h3><p>Follow the arm from the initial pickup through pyramid assembly and nesting.</p>
+<div><p class="lead">In the lab, the robot built pyramids of three, six and ten cups, and nested the six- and ten-cup pyramids back into a single column. At the live showcase, it crushed cups and could not finish.</p>
+<h3>What the robot did</h3>
+<p>Every run below started from cups placed on the table and finished without anyone guiding the arm between moves.</p>
+<ul class="sequence">
+  <li><strong>Built three-, six- and ten-cup pyramids.</strong> The ten-cup pyramid stands four levels high, with each upper cup resting across two cups below.</li>
+  <li><strong>Nested six- and ten-cup pyramids.</strong> In separate runs, the robot took each standing pyramid apart from the top and nested every cup into one column beside the base.</li>
+</ul>
+<p>We report which tasks the robot completed, not how often it completed them. A success rate would require counting complete runs at each size and recording where each failed attempt stopped.</p>
+<div class="split"><figure><img src="assets/images/pyramid.jpg" loading="lazy" alt="Six tagged paper cups balanced in rows of three, two and one above blue tape"><figcaption>Fig. 07 &nbsp; Six-cup pyramid built by the robot</figcaption></figure>
+<div><h3>Project demo</h3><p>The recorded demo follows the six-cup case, from the first pickup through pyramid assembly and nesting.</p>
 <a href="https://drive.google.com/file/d/1hAziKCqQmLXnGImW1uXjIKeEz4cXYx2S/view">Watch on Google Drive ↗</a></div></div>
 <video controls playsinline preload="metadata" hidden aria-label="TriCup Stacker project demonstration"></video>
-<h3>What the dry run tells us</h3>
-<p>Before moving the arm, we check four poses per cup with MoveIt. The gripper stays still while the planner tests the approach, grasp, carry destination and release. A ten-cup build therefore checks 40 poses. Each can be reachable on its own even when the path between two poses is blocked.</p>
-<p>The software supports a four-level pyramid and separate nesting runs for six and ten cups. The six-cup photo documents the final geometry. Measuring repeatability would require counting complete runs at each size and recording where failed attempts stopped.</p></div></section>
+<h3>The live showcase</h3>
+<p>The live demonstration was unsuccessful. During the attempt, the gripper crushed cups and the robot could not complete the pyramid. We showed the recorded lab demo instead.</p>
+<h3>What we presume happened</h3>
+<p>We did not confirm the cause. The following are our best guesses, based on what the system depends on and what changed between the lab and the showcase.</p>
+<ul class="sequence">
+  <li><strong>The grip was tuned for one batch of cups.</strong> The gripper does not sense the cup. It closes to a fixed finger position that we tuned by hand in the lab, at low force, and relies on the fingers stalling against the cup wall. If the showcase cups were softer, thinner or slightly wider, that same setting could squeeze past the point the wall can hold.</li>
+  <li><strong>The camera calibration may have drifted.</strong> We measured the offset between where the camera sees a cup and where the fingertips land by jogging the arm over a cup in the lab. If the camera mount shifted, even a few millimeters, the fingers could descend onto the cup wall instead of around it and press it down.</li>
+  <li><strong>The setup was different.</strong> The tape and tags were placed again for the showcase, and the lighting was different. A small error in the measured table height or cup position changes where the fingers stop. The dry run cannot catch this, because it checks reachability, not contact.</li>
+</ul>
+<p>To tell these apart, we would re-run the lab calibration in the showcase setup and grip a single cup in place before starting a build. If the cup still crushed, the grip setting is the likely cause. If the fingers landed off-center, the calibration is.</p></div></section>
 <section id="conclusion"><div><small>05 / Lessons</small><h2>Conclusion</h2></div>
 <div>
 <p class="lead">The blue tape told the robot where to start. The cups themselves showed it where to build the next layer.</p>
 <h3>How well did we meet our goals?</h3>
 <p>We set out to have the UR7e locate and stack cups without anyone guiding the arm between moves. The six-cup pyramid illustrates what made that possible. The blue tape gave us a starting point, but by the third level the most useful landmarks were the two cups directly below the top one. By default, we used the recorded release positions to calculate that midpoint. If a cup shifted after release, the next target could be off. The planner also offers an option to remeasure placed cups.</p>
 <p>We used the same placement rules to plan pyramids of three, six and ten cups. Taking a pyramid apart introduced a different challenge. The top cup can hide the markers below it, so the robot uses the known layout to decide where to look next. It checks each newly exposed cup from above before moving it to the nested stack.</p>
-<p>One question remains open. How often can the arm go from scattered cups to a pyramid and back to a single stack without help? Our dry run checks whether the arm can reach individual poses. It cannot tell us whether the gripper will hold a cup through the transfer or whether the cup will settle evenly after release. To measure reliability, we would repeat the full cycle at each size and record the first failed move in each trial.</p>
+<p>One question remains open. How often can the arm go from scattered cups to a pyramid and back to a single stack without help? Our dry run checks whether the arm can reach individual poses. It cannot tell us whether the gripper will hold a cup through the transfer or whether the cup will settle evenly after release. To measure reliability, we would repeat the full cycle at each size and record the first failed move in each trial. At the live showcase, the gripper crushed cups, so cup protection, one of our design criteria, did not hold up outside the lab.</p>
 
 <h3>What changed during testing</h3>
 <p>We originally wanted the arm to play Jenga. Before pulling a block, the robot would have to determine how much the tower depended on that block. Switching to cups gave us a support pattern we could predict. We could then focus on how accurately the arm could build a structure and take it apart.</p>
@@ -132,8 +146,18 @@
 </div>
 <p>On our first pickup attempt, the UR7e reached toward a power block. That calibration problem showed us why we needed to check two things separately. Could the camera identify the right cup? Did the position we sent to the arm put the fingertips over that cup? Even a perfectly readable marker cannot compensate for an inaccurate transform between the camera and the arm.</p>
 
+<h3>Flaws and shortcuts</h3>
+<ul class="sequence">
+  <li><strong>Hand-tuned grip.</strong> The gripper closes to one fixed position chosen by hand for our cups. It does not measure the cup or detect when it has made contact.</li>
+  <li><strong>Hand-measured camera offsets.</strong> We corrected the camera-to-fingertip error by jogging the arm over a cup and entering the difference: 6 mm in x and 2 mm in y. Moving the camera means measuring again.</li>
+  <li><strong>Prepared workspace.</strong> The robot needs blue tape on the table, a printed marker with a white border on every cup, and identical cups.</li>
+  <li><strong>No check after release.</strong> Placed cups are not remeasured by default, so the planner never learns about a cup that shifted.</li>
+  <li><strong>No recovery.</strong> Any planning or execution failure ends the run. Building and nesting are also separate launches that a person starts.</li>
+  <li><strong>Fixed obstacles.</strong> The only obstacle in the planning scene is the table, entered by hand as a box in <code>obstacles.yaml</code>.</li>
+</ul>
 <h3>What we would improve first</h3>
-<p>Our first priority would be recovery after a bad placement. The planner stops if the supports are too far apart or if it cannot find a clear path. That helps avoid disturbing the rest of the pyramid, but a single misplaced cup can end the run. We would use the wrist camera to check each cup after release, locate a dropped or misplaced cup and plan a new grasp before adding another layer.</p>
+<p>We would start by making the grasp safe. Before each build, the robot would grip one cup in place and check the finger position, then confirm the camera calibration against a reference tag. This would catch both problems we suspect caused the showcase failure before any cup is carried.</p>
+<p>Next would be recovery after a bad placement. The planner stops if the supports are too far apart or if it cannot find a clear path. That helps avoid disturbing the rest of the pyramid, but a single misplaced cup can end the run. We would use the wrist camera to check each cup after release, locate a dropped or misplaced cup and plan a new grasp before adding another layer.</p>
 <p>We would also like to remove the need for printed markers and identical cups. Measuring each cup’s rim and height directly could let the planner adjust its grip, spacing and clearance. We could then test new pyramid patterns and find out which combinations of cup sizes can support another layer.</p>
 </div></section>
 <section id="team"><div><small>06 / Group 33</small><h2>Team</h2></div>
@@ -179,7 +203,10 @@
 <div><ul>
 <li><a href="https://github.com/visudchang/eecs106a-final-project">TriCup Stacker source code, ROS 2 launch file and setup instructions ↗</a></li>
 <li><a href="assets/images/stack.png">Stacking flowchart</a> · <a href="assets/images/unstack.png">Unstacking flowchart</a></li>
-</ul></div></section>
+<li><a href="assets/images/ros-graph.svg">ROS 2 node diagram</a> · <a href="assets/images/tf-tree.svg">TF frame tree</a></li>
+<li><a href="https://drive.google.com/file/d/1hAziKCqQmLXnGImW1uXjIKeEz4cXYx2S/view">Project demo video ↗</a></li>
+</ul>
+<p><strong>CAD models and URDFs.</strong> We did not design or build any custom hardware, so there are no CAD models. We wrote no URDFs. The robot model comes from the standard UR packages for ROS 2. The camera and gripper are off-the-shelf parts.</p></div></section>
 </main>
 <footer><div>UC Berkeley / EECS C106A · Fall 2026
 <p><strong>AI disclosure.</strong> We used AI to help plan and outline our code and to debug it.</p></div>
